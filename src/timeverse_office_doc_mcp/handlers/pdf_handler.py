@@ -342,12 +342,11 @@ def pdf_add_text(
     packet.seek(0)
 
     overlay_reader = PdfReader(packet)
-    page = reader.pages[page_idx]
-    page.merge_page(overlay_reader.pages[0])
-
     writer = PdfWriter()
     for p in reader.pages:
         writer.add_page(p)
+    # pypdf 7+ 要求页面先挂到 writer 再 merge
+    writer.pages[page_idx].merge_page(overlay_reader.pages[0])
     out = output or validated
     _save_pdf(writer, out)
     return {"filename": out, "page_idx": page_idx, "text": text}
@@ -380,12 +379,11 @@ def pdf_add_image(
     packet.seek(0)
 
     overlay_reader = PdfReader(packet)
-    page = reader.pages[page_idx]
-    page.merge_page(overlay_reader.pages[0])
-
     writer = PdfWriter()
     for p in reader.pages:
         writer.add_page(p)
+    # pypdf 7+ 要求页面先挂到 writer 再 merge
+    writer.pages[page_idx].merge_page(overlay_reader.pages[0])
     out = output or validated
     _save_pdf(writer, out)
     return {"filename": out, "page_idx": page_idx, "image_path": img_validated}
@@ -417,8 +415,9 @@ def pdf_add_watermark(
     overlay_reader = PdfReader(packet)
     writer = PdfWriter()
     for page in reader.pages:
-        page.merge_page(overlay_reader.pages[0])
         writer.add_page(page)
+    for page in writer.pages:
+        page.merge_page(overlay_reader.pages[0])
 
     out = output or validated
     _save_pdf(writer, out)
@@ -448,7 +447,7 @@ def pdf_add_annotation(
     if annotation_type == "bookmark":
         for page in reader.pages:
             writer.add_page(page)
-        writer.add_outline_item(content, page_idx)
+        writer.add_outline_item(title=content, page_number=page_idx)
     else:
         for i, page in enumerate(reader.pages):
             if i == page_idx:
