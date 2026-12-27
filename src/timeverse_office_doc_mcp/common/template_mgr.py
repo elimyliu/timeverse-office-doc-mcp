@@ -45,7 +45,8 @@ class TemplateManager:
             return {}
         try:
             with open(self.registry_path, encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
         except (json.JSONDecodeError, OSError):
             return {}
 
@@ -60,7 +61,7 @@ class TemplateManager:
         format: str,
         file_path: str,
         description: str = "",
-        placeholders: list[str] | None = None,
+        placeholders: list[Any] | None = None,
     ) -> dict[str, Any]:
         """注册新模板：将外部文件复制到模板库并写入索引。"""
         if format not in VALID_FORMATS:
@@ -173,7 +174,7 @@ class TemplateManager:
             from openpyxl import load_workbook
 
             wb = load_workbook(str(path), read_only=True, data_only=True)
-            parts: list[str] = []
+            parts = []
             for ws in wb.worksheets:
                 for row in ws.iter_rows(values_only=True):
                     parts.extend(str(c) for c in row if c is not None)

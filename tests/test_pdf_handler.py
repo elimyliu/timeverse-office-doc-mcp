@@ -100,7 +100,9 @@ class TestPdfAddWatermark:
 
 class TestPdfAddAnnotation:
     def test_add_bookmark(self, pdf_path: str) -> None:
-        result = pdf_handler.pdf_add_annotation(pdf_path, page_idx=0, annotation_type="bookmark", content="第一章")
+        result = pdf_handler.pdf_add_annotation(
+            pdf_path, page_idx=0, annotation_type="bookmark", content="第一章"
+        )
         assert result["annotation_type"] == "bookmark"
         assert result["title"] == "第一章"
 

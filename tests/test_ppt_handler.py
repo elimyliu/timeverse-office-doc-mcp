@@ -91,9 +91,7 @@ class TestPptFillVariables:
         ppt_handler.ppt_add_text(pptx_path, 0, text="标题：{{title}}")
         ppt_handler.ppt_add_slide(pptx_path, layout=6)
         ppt_handler.ppt_add_text(pptx_path, 1, text="内容：{{content}}")
-        result = ppt_handler.ppt_fill_variables(
-            pptx_path, {"title": "T1", "content": "C1"}
-        )
+        result = ppt_handler.ppt_fill_variables(pptx_path, {"title": "T1", "content": "C1"})
         assert result["variables_replaced"] == 2
         prs = Presentation(pptx_path)
         assert prs.slides[0].shapes[0].text_frame.text == "标题：T1"
@@ -105,9 +103,7 @@ class TestPptFillVariables:
         ppt_handler.ppt_add_text(pptx_path, 0, text="{{a}}")
         ppt_handler.ppt_add_slide(pptx_path, layout=6)
         ppt_handler.ppt_add_text(pptx_path, 1, text="{{b}}")
-        result = ppt_handler.ppt_fill_variables(
-            pptx_path, {"a": "A", "b": "B"}, slide_idx=0
-        )
+        result = ppt_handler.ppt_fill_variables(pptx_path, {"a": "A", "b": "B"}, slide_idx=0)
         assert result["variables_replaced"] == 1
         prs = Presentation(pptx_path)
         assert prs.slides[0].shapes[0].text_frame.text == "A"

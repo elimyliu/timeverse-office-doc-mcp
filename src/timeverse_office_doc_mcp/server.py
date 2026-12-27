@@ -95,7 +95,9 @@ TOOL_DEFINITIONS: list[Tool] = [
             "type": "object",
             "properties": {
                 "filename": _str_param("文档文件路径"),
-                "detailed": _bool_param("是否附带结构分析（标题层级、样式分布、表格详情等）", default=False),
+                "detailed": _bool_param(
+                    "是否附带结构分析（标题层级、样式分布、表格详情等）", default=False
+                ),
                 "session_id": SESSION_ID_PARAM,
             },
             "required": ["filename"],
@@ -426,7 +428,10 @@ TOOL_DEFINITIONS: list[Tool] = [
     ),
     Tool(
         name="excel_write",
-        description="写入数据到单元格或区域（data 为二维数组，单值写 [[value]]；支持 header_bold/header_bg_color 直接应用表头样式）",
+        description=(
+            "写入数据到单元格或区域（data 为二维数组，单值写 [[value]]；"
+            "支持 header_bold/header_bg_color 直接应用表头样式）"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -452,7 +457,7 @@ TOOL_DEFINITIONS: list[Tool] = [
             "properties": {
                 "filename": _str_param("工作簿文件路径"),
                 "sheets": _obj_param(
-                    "多表数据（键=工作表名，值=二维数组，如 {\"Sheet1\": [[...]]}）",
+                    '多表数据（键=工作表名，值=二维数组，如 {"Sheet1": [[...]]}）',
                     {},
                 ),
                 "start_cell": _str_param("起始单元格（如 A1）", default="A1"),
@@ -689,7 +694,10 @@ TOOL_DEFINITIONS: list[Tool] = [
     # ==================== 5.3.2 内容编辑 ====================
     Tool(
         name="ppt_fill_variables",
-        description="填充演示文稿中的 {{占位符}} 变量（slide_idx 提供时仅填充该页，否则填充全部页面；用于复制模板页后补充不同内容）",
+        description=(
+            "填充演示文稿中的 {{占位符}} 变量（slide_idx 提供时仅填充该页，否则填充全部页面；"
+            "用于复制模板页后补充不同内容）"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -860,7 +868,9 @@ TOOL_DEFINITIONS: list[Tool] = [
             "type": "object",
             "properties": {
                 "filename": _str_param("演示文稿文件路径"),
-                "analyze": _bool_param("是否附带统计分析（形状类型分布、布局分布等）", default=False),
+                "analyze": _bool_param(
+                    "是否附带统计分析（形状类型分布、布局分布等）", default=False
+                ),
                 "session_id": SESSION_ID_PARAM,
             },
             "required": ["filename"],
@@ -874,7 +884,9 @@ TOOL_DEFINITIONS: list[Tool] = [
             "type": "object",
             "properties": {
                 "filename": _str_param("PDF 文件路径（.pdf）"),
-                "analyze": _bool_param("是否附带结构分析（页面类型、文本密度、表格分布等）", default=False),
+                "analyze": _bool_param(
+                    "是否附带结构分析（页面类型、文本密度、表格分布等）", default=False
+                ),
             },
             "required": ["filename"],
         },
@@ -1139,7 +1151,9 @@ TOOL_DEFINITIONS: list[Tool] = [
     # ==================== 5.5.2 模板应用 ====================
     Tool(
         name="doc_apply_template",
-        description="从模板创建文档并自动填充变量（支持所有格式；PPT 模板可用 sections 按章节扩展页数）",
+        description=(
+            "从模板创建文档并自动填充变量（支持所有格式；PPT 模板可用 sections 按章节扩展页数）"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -1147,7 +1161,8 @@ TOOL_DEFINITIONS: list[Tool] = [
                 "output_path": _str_param("输出文件路径"),
                 "variables": _obj_param("模板变量（键值对，用于填充 {{placeholder}}）", {}),
                 "sections": _array_param(
-                    "PPT 章节列表（可选，仅 ppt 模板生效；每项含 section_no/section_title/slide_title/point1-4，"
+                    "PPT 章节列表（可选，仅 ppt 模板生效；"
+                    "每项含 section_no/section_title/slide_title/point1-4，"
                     "将模板中的章节页/内容页原型复制为每章节一组）",
                     {"type": "object"},
                 ),
@@ -1305,7 +1320,7 @@ async def on_call_tool(ctx: Any, params: Any) -> CallToolResult:
     if handler is None:
         return CallToolResult(
             content=[TextContent(type="text", text=f"Error: 未知工具 '{name}'")],
-            isError=True,
+            is_error=True,
         )
 
     start = time.time()
@@ -1346,7 +1361,7 @@ async def on_call_tool(ctx: Any, params: Any) -> CallToolResult:
 
     return CallToolResult(
         content=[TextContent(type="text", text=text)],
-        isError=is_error,
+        is_error=is_error,
     )
 
 

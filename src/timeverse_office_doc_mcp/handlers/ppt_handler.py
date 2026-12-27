@@ -10,7 +10,7 @@ import copy
 import logging
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from lxml import etree
 from pptx import Presentation
@@ -20,6 +20,7 @@ from pptx.enum.chart import XL_CHART_TYPE
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls, qn
+from pptx.presentation import Presentation as PptxPresentation
 from pptx.util import Inches, Pt
 
 from ..common.error_handler import ToolError
@@ -95,15 +96,15 @@ _THEME_COLORS: dict[str, dict[str, str]] = {
 # ==================== 辅助函数 ====================
 
 
-def _get_presentation(filename: str, session_id: str | None = None) -> Presentation:
+def _get_presentation(filename: str, session_id: str | None = None) -> PptxPresentation:
     """获取 Presentation 对象：Session 模式从内存取，否则从磁盘打开。"""
     if session_id:
-        return session_manager.get_document(session_id, "ppt")
+        return cast(PptxPresentation, session_manager.get_document(session_id, "ppt"))
     validated = path_guard.validate_path(filename, "read")
     return Presentation(validated)
 
 
-def _save_presentation(prs: Presentation, filename: str, session_id: str | None = None) -> None:
+def _save_presentation(prs: PptxPresentation, filename: str, session_id: str | None = None) -> None:
     """保存演示文稿：Session 模式仅标记修改，否则写入磁盘。
 
     若已由 @_locked_write 装饰器持有文件锁，则直接保存不再重复加锁。
@@ -122,7 +123,7 @@ def _save_presentation(prs: Presentation, filename: str, session_id: str | None 
             file_lock_mgr.release(validated)
 
 
-def _get_slide(prs: Presentation, slide_idx: int) -> Any:
+def _get_slide(prs: PptxPresentation, slide_idx: int) -> Any:
     """按索引获取幻灯片，索引越界时抛出 ToolError。"""
     slide_count = len(prs.slides)
     if slide_idx < 0 or slide_idx >= slide_count:
@@ -137,7 +138,7 @@ def _emu_to_inches(emu: int | None) -> float | None:
     return round(emu / _EMU_PER_INCH, 2)
 
 
-def _get_theme_part(prs: Presentation) -> Any:
+def _get_theme_part(prs: PptxPresentation) -> Any:
     """获取演示文稿主题部件（theme1.xml），找不到则抛出 ToolError。"""
     master = prs.slide_master
     for rel in master.part.rels.values():
@@ -162,7 +163,7 @@ def _set_scheme_color(clr_scheme: Any, name: str, hex_val: str) -> None:
         elem.append(parse_xml(f'<a:srgbClr {nsdecls("a")} val="{hex_val}"/>'))
 
 
-def _apply_theme_colors(prs: Presentation, theme_name: str) -> dict[str, str]:
+def _apply_theme_colors(prs: PptxPresentation, theme_name: str) -> dict[str, str]:
     """将主题配色方案写入主题部件的颜色方案，返回应用的配色字典。"""
     colors = _THEME_COLORS.get(theme_name)
     if colors is None:
@@ -595,10 +596,10 @@ def ppt_add_chart(
     prs = _get_presentation(filename, session_id)
     slide = _get_slide(prs, slide_idx)
 
-    chart_data = CategoryChartData()
+    chart_data = CategoryChartData()  # type: ignore[no-untyped-call]
     chart_data.categories = categories
     for name, values in series_list:
-        chart_data.add_series(name, values)
+        chart_data.add_series(name, values)  # type: ignore[no-untyped-call]
 
     xl_chart_type = _CHART_TYPE_MAP[chart_type]
     chart_shape = slide.shapes.add_chart(
@@ -677,7 +678,7 @@ def ppt_set_background(
     prs = _get_presentation(filename, session_id)
     slide = _get_slide(prs, slide_idx)
     slide.background.fill.solid()
-    slide.background.fill.fore_color.rgb = RGBColor.from_string(color)
+    slide.background.fill.fore_color.rgb = RGBColor.from_string(color)  # type: ignore[no-untyped-call]
     _save_presentation(prs, filename, session_id)
     return {"filename": filename, "slide_idx": slide_idx, "background_color": color}
 

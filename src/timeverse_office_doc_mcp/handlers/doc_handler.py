@@ -68,6 +68,8 @@ def doc_manage_template(
     InputValidator.validate_choice(action, ["register", "delete"], "action")
 
     if action == "register":
+        if not format or not file_path:
+            raise ToolError("register 操作需要 format 和 file_path 参数")
         result = template_manager.register_template(
             name=name,
             format=format,
@@ -317,7 +319,7 @@ def _expand_ppt_sections(
 
     # 追加第 2..N 章的副本（第 1 章直接复用原型页）
     clones: list[Any] = []
-    for sec in sections[1:]:
+    for _ in sections[1:]:
         if sec_snap is not None:
             clones.append(_append_cloned_slide(prs, sec_snap[0], sec_snap[1]))
         if con_snap is not None:
@@ -375,6 +377,7 @@ def doc_open_session(filename: str, format: str) -> dict[str, Any]:
     """
     validated = path_guard.validate_path(filename, "read")
 
+    doc: Any
     if format == "word":
         from docx import Document
 

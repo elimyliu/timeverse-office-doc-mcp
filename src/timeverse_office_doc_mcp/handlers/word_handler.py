@@ -10,9 +10,10 @@ import logging
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from docx import Document
+from docx.document import Document as DocxDocument
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
@@ -33,15 +34,15 @@ logger = logging.getLogger("timeverse_office_doc_mcp.word")
 # ==================== 辅助函数 ====================
 
 
-def _get_document(filename: str, session_id: str | None = None) -> Document:
+def _get_document(filename: str, session_id: str | None = None) -> DocxDocument:
     """获取 Document 对象：Session 模式从内存取，否则从磁盘打开。"""
     if session_id:
-        return session_manager.get_document(session_id, "word")
+        return cast(DocxDocument, session_manager.get_document(session_id, "word"))
     validated = path_guard.validate_path(filename, "read")
     return Document(validated)
 
 
-def _save_document(doc: Document, filename: str, session_id: str | None = None) -> None:
+def _save_document(doc: DocxDocument, filename: str, session_id: str | None = None) -> None:
     """保存文档：Session 模式仅标记修改，否则写入磁盘。
 
     若已由 @_locked_write 装饰器持有文件锁，则直接保存不再重复加锁。
@@ -305,7 +306,7 @@ def word_add_paragraph(
         InputValidator.validate_text_length(text)
     doc = _get_document(filename, session_id)
     if page_break:
-        doc.add_page_break()
+        doc.add_page_break()  # type: ignore[no-untyped-call]
     if text:
         para = doc.add_paragraph(style=style) if style else doc.add_paragraph()
         run = para.add_run(text)
@@ -341,7 +342,7 @@ def word_add_cover(
     if not title.strip():
         raise ToolError("title 不能为空")
     InputValidator.validate_text_length(title)
-    for label, value in [("subtitle", subtitle), ("author", author), ("date", date), ("org", org)]:
+    for value in (subtitle, author, date, org):
         if value:
             InputValidator.validate_text_length(value)
     doc = _get_document(filename, session_id)
@@ -357,7 +358,9 @@ def word_add_cover(
         run = para.add_run(text)
         run.font.size = Pt(size)
         run.font.bold = bold
-        _apply_paragraph_format(para, align="center", space_before=space_before, space_after=space_after)
+        _apply_paragraph_format(
+            para, align="center", space_before=space_before, space_after=space_after
+        )
 
     # 顶部留白（将标题推向页面上 1/3 位置）
     _cover_para(" ", 12)
@@ -375,7 +378,7 @@ def word_add_cover(
         if text:
             _cover_para(text, 12, space_after=6)
     # 封面结束，自动分页
-    doc.add_page_break()
+    doc.add_page_break()  # type: ignore[no-untyped-call]
 
     _save_document(doc, filename, session_id)
     return {
@@ -557,7 +560,7 @@ def _apply_paragraph_format(
         pf.space_after = Pt(space_after)
 
 
-def _enable_update_fields_on_open(doc: Document) -> None:
+def _enable_update_fields_on_open(doc: DocxDocument) -> None:
     """写入 <w:updateFields/>, 使文档打开时自动更新所有域（含 TOC 目录）。
 
     不写此项时 Word 打开文档默认不执行域计算，目录只会显示占位文本，

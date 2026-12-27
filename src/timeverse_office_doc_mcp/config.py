@@ -33,11 +33,7 @@ def _resolve_allowed_dirs() -> list[str]:
     未设置 OFFICE_ALLOWED_DIRS 时返回空列表 = 不限制目录（仅黑名单保护，零配置开箱即用）；
     设置后启用严格白名单模式：仅允许所列目录及其子目录，并自动附带基准/模板/启动目录。
     """
-    custom = [
-        d.strip()
-        for d in os.environ.get("OFFICE_ALLOWED_DIRS", "").split(",")
-        if d.strip()
-    ]
+    custom = [d.strip() for d in os.environ.get("OFFICE_ALLOWED_DIRS", "").split(",") if d.strip()]
     if not custom:
         return []
     return [*custom, ServerConfig.BASE_DIR, ServerConfig.TEMPLATE_DIR, os.getcwd()]

@@ -302,7 +302,7 @@ def pdf_ocr_text(
             import os
             import tempfile
 
-            with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tmp:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
                 tmp_path = tmp.name
             im.save(tmp_path)
             result, _ = ocr(tmp_path)
@@ -454,8 +454,7 @@ def pdf_add_annotation(
             if i == page_idx:
                 from pypdf.annotations import Text
 
-                annot = Text(text=content)
-                annot.rect = (x, y, x + 100, y + 20)
+                annot = Text(text=content, rect=(x, y, x + 100, y + 20))
                 writer.add_page(page)
                 writer.add_annotation(page, annot)
             else:
@@ -590,15 +589,11 @@ def pdf_fill_form(
     filled = 0
     for page in writer.pages:
         try:
-            writer.update_page_form_field_values(page, fields)
+            # flatten=True 时把字段外观流写入页面内容（扁平化）
+            writer.update_page_form_field_values(page, fields, flatten=flatten)
             filled += 1
         except Exception:
             pass
-
-    if flatten:
-        for page in writer.pages:
-            # 扁平化：将表单字段转为静态内容
-            writer.flatten_page(page)
 
     out = output or validated
     _save_pdf(writer, out)

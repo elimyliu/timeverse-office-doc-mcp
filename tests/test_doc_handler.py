@@ -10,7 +10,6 @@ from openpyxl import Workbook, load_workbook
 from pptx import Presentation
 from pptx.util import Inches
 
-from timeverse_office_doc_mcp.common.error_handler import ToolError
 from timeverse_office_doc_mcp.handlers import doc_handler, word_handler
 
 
@@ -234,15 +233,32 @@ class TestDocApplyTemplate:
         result = doc_handler.doc_apply_template(
             "sec_tpl",
             output,
-            variables={"title": "公司介绍", "item1": "概况", "item2": "业务", "item3": "优势", "item4": "联系", "contact": "联系"},
+            variables={
+                "title": "公司介绍",
+                "item1": "概况",
+                "item2": "业务",
+                "item3": "优势",
+                "item4": "联系",
+                "contact": "联系",
+            },
             sections=[
                 {
-                    "section_no": "01", "section_title": "公司概况", "slide_title": "公司概况",
-                    "point1": "成立于2019年", "point2": "注册资本500万", "point3": "法人刘欢", "point4": "天府新区",
+                    "section_no": "01",
+                    "section_title": "公司概况",
+                    "slide_title": "公司概况",
+                    "point1": "成立于2019年",
+                    "point2": "注册资本500万",
+                    "point3": "法人刘欢",
+                    "point4": "天府新区",
                 },
                 {
-                    "section_no": "02", "section_title": "主营业务", "slide_title": "主营业务",
-                    "point1": "软硬件开发", "point2": "数据处理", "point3": "系统集成", "point4": "咨询",
+                    "section_no": "02",
+                    "section_title": "主营业务",
+                    "slide_title": "主营业务",
+                    "point1": "软硬件开发",
+                    "point2": "数据处理",
+                    "point3": "系统集成",
+                    "point4": "咨询",
                 },
             ],
         )
@@ -300,8 +316,20 @@ class TestDocApplyTemplate:
             output,
             variables={"title": "T", "item1": "A", "item2": "B", "contact": "C"},
             sections=[
-                {"section_no": "01", "section_title": "第一章", "slide_title": "第一章", "point1": "p1", "point2": "p2"},
-                {"section_no": "02", "section_title": "第二章", "slide_title": "第二章", "point1": "p1", "point2": "p2"},
+                {
+                    "section_no": "01",
+                    "section_title": "第一章",
+                    "slide_title": "第一章",
+                    "point1": "p1",
+                    "point2": "p2",
+                },
+                {
+                    "section_no": "02",
+                    "section_title": "第二章",
+                    "slide_title": "第二章",
+                    "point1": "p1",
+                    "point2": "p2",
+                },
             ],
         )
 

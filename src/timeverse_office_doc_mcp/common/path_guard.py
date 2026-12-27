@@ -55,9 +55,7 @@ class PathGuard:
 
         # 检查是否在允许目录内（前缀匹配）
         if not self._is_allowed(resolved):
-            raise ToolError(
-                f"路径 '{file_path}'（解析为 '{resolved}'）不在允许的目录范围内"
-            )
+            raise ToolError(f"路径 '{file_path}'（解析为 '{resolved}'）不在允许的目录范围内")
 
         # 检查黑名单
         resolved_str = str(resolved)
@@ -88,9 +86,7 @@ class PathGuard:
         resolved = self._resolve(dir_path)
 
         if not self._is_allowed(resolved):
-            raise ToolError(
-                f"目录 '{dir_path}'（解析为 '{resolved}'）不在允许的目录范围内"
-            )
+            raise ToolError(f"目录 '{dir_path}'（解析为 '{resolved}'）不在允许的目录范围内")
 
         for pattern in self.blocked_patterns:
             if pattern in str(resolved):

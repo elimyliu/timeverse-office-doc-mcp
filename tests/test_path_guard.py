@@ -108,9 +108,7 @@ class TestPathGuardBlacklistOnly:
         with pytest.raises(ToolError, match="不支持的文件格式"):
             open_guard.validate_path(str(tmp_path / "test.txt"), "write")
 
-    def test_directory_validated_when_blocked(
-        self, open_guard: PathGuard, tmp_path: Path
-    ) -> None:
+    def test_directory_validated_when_blocked(self, open_guard: PathGuard, tmp_path: Path) -> None:
         """未配置白名单时目录可用，但黑名单目录仍被拦截。"""
         ok = tmp_path / "sub"
         ok.mkdir()

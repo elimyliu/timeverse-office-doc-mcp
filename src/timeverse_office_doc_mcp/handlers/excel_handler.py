@@ -148,7 +148,12 @@ def excel_manage_sheet(
             raise ToolError(f"工作表已存在: {sheet_name}")
         wb.create_sheet(title=sheet_name)
         _save_workbook(wb, filename, session_id)
-        return {"filename": filename, "action": action, "sheet_name": sheet_name, "sheets": wb.sheetnames}
+        return {
+            "filename": filename,
+            "action": action,
+            "sheet_name": sheet_name,
+            "sheets": wb.sheetnames,
+        }
 
     if action == "delete":
         if not sheet_name:
@@ -158,7 +163,12 @@ def excel_manage_sheet(
             raise ToolError("不能删除最后一个工作表")
         wb.remove(wb[sheet_name])
         _save_workbook(wb, filename, session_id)
-        return {"filename": filename, "action": action, "deleted": sheet_name, "sheets": wb.sheetnames}
+        return {
+            "filename": filename,
+            "action": action,
+            "deleted": sheet_name,
+            "sheets": wb.sheetnames,
+        }
 
     if action == "rename":
         if not sheet_name or not new_name:
@@ -168,7 +178,12 @@ def excel_manage_sheet(
             raise ToolError(f"工作表名已存在: {new_name}")
         ws.title = new_name
         _save_workbook(wb, filename, session_id)
-        return {"filename": filename, "action": action, "old_name": sheet_name, "new_name": new_name}
+        return {
+            "filename": filename,
+            "action": action,
+            "old_name": sheet_name,
+            "new_name": new_name,
+        }
 
     if action == "copy":
         if not source or not target:
@@ -213,14 +228,22 @@ def excel_read(
     return {"filename": filename, "sheet": sheet, "range": range_str, "data": data}
 
 
-def _apply_header_style(ws: Any, start_cell: str, data: list[list[Any]], header_bold: bool, header_bg_color: str | None) -> None:
+def _apply_header_style(
+    ws: Any,
+    start_cell: str,
+    data: list[list[Any]],
+    header_bold: bool,
+    header_bg_color: str | None,
+) -> None:
     """对写入区域的首行应用表头样式（加粗 / 背景色）。"""
     if not data:
         return
     min_col, min_row, _, _ = range_boundaries(f"{start_cell}:{start_cell}")
     fill = None
     if header_bg_color:
-        fill = PatternFill(start_color=header_bg_color, end_color=header_bg_color, fill_type="solid")
+        fill = PatternFill(
+            start_color=header_bg_color, end_color=header_bg_color, fill_type="solid"
+        )
     for c_idx in range(len(data[0])):
         cell = ws.cell(row=min_row, column=min_col + c_idx)
         if header_bold:
@@ -332,7 +355,13 @@ def excel_modify_row(
     else:
         ws.delete_rows(row_idx, count)
     _save_workbook(wb, filename, session_id)
-    return {"filename": filename, "sheet": sheet, "row_idx": row_idx, "action": action, "count": count}
+    return {
+        "filename": filename,
+        "sheet": sheet,
+        "row_idx": row_idx,
+        "action": action,
+        "count": count,
+    }
 
 
 @_locked_write
@@ -354,7 +383,13 @@ def excel_modify_column(
     else:
         ws.delete_cols(col_idx, count)
     _save_workbook(wb, filename, session_id)
-    return {"filename": filename, "sheet": sheet, "col_idx": col_idx, "action": action, "count": count}
+    return {
+        "filename": filename,
+        "sheet": sheet,
+        "col_idx": col_idx,
+        "action": action,
+        "count": count,
+    }
 
 
 # ==================== 5.2.3 格式化与高级（6 个） ====================
