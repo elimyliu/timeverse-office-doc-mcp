@@ -63,12 +63,12 @@
 
 ### 4. 路径沙箱安全机制
 
-- 白名单根目录前缀匹配，子目录自动合法
-- 黑名单拦截敏感路径（`.ssh`、`.aws`、`/etc` 等）
+- 默认黑名单模式：不限制可访问目录，零配置即可读写任意位置文件
+- 黑名单拦截敏感路径（`.ssh`、`.aws`、`.config`、`.env`、`AppData`、`Library`、`/etc`、`/sys`）
+- 可选严格白名单：设置 `OFFICE_ALLOWED_DIRS` 后仅允许所列目录及其子目录（前缀匹配，子目录自动合法）
 - 写操作校验文件扩展名白名单
-- 文件大小限制（默认 100MB）
+- 文件大小限制（默认 100MB，`OFFICE_MAX_FILE_SIZE` 可覆盖）
 - 相对路径统一锚定到项目根目录（`OFFICE_BASE_DIR` 可覆盖），不依赖进程 cwd
-- 启动时自动将 cwd 加入白名单
 
 ### 5. 文件并发锁
 
@@ -304,7 +304,7 @@
 │  ┌───────────┬───────────┬──┴────────┬──────────┬──────┐ │
 │  │  Word     │  Excel    │  PPT      │  PDF     │ Doc  │ │
 │  │  Handler  │  Handler  │  Handler  │  Handler │Handler│ │
-│  │  (18)     │  (15)     │  (15)     │  (16)    │ (8)  │ │
+│  │  (19)     │  (16)     │  (15)     │  (16)    │ (8)  │ │
 │  └─────┬─────└─────┬─────└─────┬─────└─────┬────└──┬───┘ │
 │        │           │           │           │       │     │
 │  ┌─────▼───────────▼───────────▼───────────▼───────▼───┐ │
@@ -389,18 +389,15 @@ timeverse-office-doc-mcp/
   "mcpServers": {
     "timeverse-office-doc-mcp": {
       "command": "uvx",
-      "args": ["timeverse-office-doc-mcp"],
-      "env": {
-        "OFFICE_ALLOWED_DIRS": "/path/to/your/documents",
-        "OFFICE_BASE_DIR": "/path/to/project/root",
-        "OFFICE_TEMPLATES": "/path/to/templates"
-      }
+      "args": ["timeverse-office-doc-mcp"]
     }
   }
 }
 ```
 
 > uvx 会自动创建隔离环境并拉取最新版本，无需手动安装 Python 包。
+>
+> 默认无需配置环境变量即可访问任意位置的文档（黑名单保护模式）；如需严格限制可访问目录，可在 `env` 中设置 `OFFICE_ALLOWED_DIRS`（逗号分隔多个目录）。
 
 #### 方式二：直接安装后运行
 
@@ -414,12 +411,7 @@ pip install timeverse-office-doc-mcp
 {
   "mcpServers": {
     "timeverse-office-doc-mcp": {
-      "command": "timeverse-office-doc-mcp",
-      "env": {
-        "OFFICE_ALLOWED_DIRS": "/path/to/your/documents",
-        "OFFICE_BASE_DIR": "/path/to/project/root",
-        "OFFICE_TEMPLATES": "/path/to/templates"
-      }
+      "command": "timeverse-office-doc-mcp"
     }
   }
 }
@@ -442,10 +434,7 @@ pip install timeverse-office-doc-mcp
   "mcpServers": {
     "timeverse-office-doc-mcp": {
       "command": "uvx",
-      "args": ["timeverse-office-doc-mcp"],
-      "env": {
-        "OFFICE_ALLOWED_DIRS": "/path/to/your/documents"
-      }
+      "args": ["timeverse-office-doc-mcp"]
     }
   }
 }
@@ -457,10 +446,7 @@ pip install timeverse-office-doc-mcp
 {
   "mcpServers": {
     "timeverse-office-doc-mcp": {
-      "command": "timeverse-office-doc-mcp",
-      "env": {
-        "OFFICE_ALLOWED_DIRS": "/path/to/your/documents"
-      }
+      "command": "timeverse-office-doc-mcp"
     }
   }
 }
@@ -477,10 +463,7 @@ pip install timeverse-office-doc-mcp
   "mcpServers": {
     "timeverse-office-doc-mcp": {
       "command": "uvx",
-      "args": ["timeverse-office-doc-mcp"],
-      "env": {
-        "OFFICE_ALLOWED_DIRS": "/path/to/your/documents"
-      }
+      "args": ["timeverse-office-doc-mcp"]
     }
   }
 }
@@ -671,16 +654,19 @@ ppt_fill_variables(
 
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
-| `OFFICE_ALLOWED_DIRS` | - | 自定义白名单根目录（逗号分隔多个），默认已包含启动目录 |
+| `OFFICE_ALLOWED_DIRS` | -（不限制目录） | 可选。设置后启用白名单模式，仅允许所列目录（逗号分隔多个）；不设置则不限目录，仅受黑名单保护 |
 | `OFFICE_BASE_DIR` | 项目根目录 | 相对路径解析基准目录（MCP 传入相对路径时统一锚定到此目录） |
 | `OFFICE_TEMPLATES` | `./templates` | 模板库目录 |
+| `OFFICE_MAX_FILE_SIZE` | `104857600`（100MB） | 单文件大小上限（字节） |
+| `OFFICE_MAX_TABLE_ROWS` | `5000` | Word/PPT 内联表格最大行数 |
+| `OFFICE_MAX_TABLE_COLS` | `200` | Word/PPT 内联表格最大列数 |
 | `SANITIZE_ENABLED` | `false` | 审计日志敏感数据脱敏开关 |
 | `SANITIZE_FIELDS` | `phone,email,id_card,bank_card` | 脱敏字段类型 |
 
 > **为什么不需要配置速率限制、超时、Session TTL 等？**
 >
 > 本项目基于 MCP stdio 协议，单客户端顺序通信，天然不存在并发争抢，无需速率限制。
-> 文件大小、表格行列数、文本长度等安全限制已硬编码在代码中，无需用户调整。
+> 文本长度等安全限制已硬编码在代码中，文件大小与表格行列数可通过上表环境变量调整。
 > Session 过期时间（1 小时）作为内部常量管理，用户无需关心。
 > 未来若增加 HTTP/SSE 多客户端传输，相关配置会随之引入。
 
@@ -688,15 +674,13 @@ ppt_fill_variables(
 
 ## 路径沙箱
 
-所有文件操作限制在白名单目录内，采用根目录前缀匹配：
+默认采用黑名单保护模式（不限制可访问目录），零配置开箱即用；如需严格沙箱可设置 `OFFICE_ALLOWED_DIRS` 启用白名单模式：
 
-- 配置的白名单目录（`OFFICE_ALLOWED_DIRS`）下的所有子目录/文件自动合法
-- `workspace`、`output`、`templates` 三个内置目录自动加入白名单
-- 启动时工作目录（cwd）自动加入白名单
-- 相对路径统一锚定到项目根目录（`OFFICE_BASE_DIR` 可覆盖），解析结果可预测，不依赖进程 cwd
+- 默认（未设置 `OFFICE_ALLOWED_DIRS`）：任意位置的文档均可读写，仅黑名单拦截
+- 设置 `OFFICE_ALLOWED_DIRS` 后：仅所列目录及其子目录合法（前缀匹配，子目录自动合法）
+- 相对路径统一锚定到基准目录（`OFFICE_BASE_DIR` 可覆盖），解析结果可预测，不依赖进程 cwd
 - 黑名单拦截敏感路径：`.ssh`、`.aws`、`.config`、`.env`、`AppData`、`Library`、`/etc`、`/sys`
 - 写操作校验文件扩展名白名单：`.docx`、`.xlsx`、`.pptx`、`.pdf`
-- 白名单之外一律拒绝
 
 ---
 

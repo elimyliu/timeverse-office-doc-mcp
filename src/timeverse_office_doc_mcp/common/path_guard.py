@@ -10,12 +10,12 @@ from pathlib import Path
 from ..config import SecurityConfig, ServerConfig
 from .error_handler import ToolError
 
-# 最大文件大小限制（字节），100MB
-_MAX_FILE_SIZE = 100 * 1024 * 1024
-
 
 class PathGuard:
-    """路径安全守卫 - 所有文件操作限制在白名单目录内。
+    """路径安全守卫 - 可选白名单 + 黑名单保护。
+
+    默认不配置白名单（黑名单模式）：不限制可访问目录，仅拦截黑名单敏感路径；
+    配置白名单后启用严格模式：仅允许白名单目录及其子目录。
 
     相对路径统一锚定到 ServerConfig.BASE_DIR 解析，
     保证 MCP 客户端传入相对路径时结果可预测（不依赖进程 cwd）。
@@ -28,11 +28,10 @@ class PathGuard:
         max_file_size: int | None = None,
         base_dir: str | None = None,
     ) -> None:
-        self.allowed_dirs = [
-            Path(d).resolve() for d in (allowed_dirs or SecurityConfig.ALLOWED_DIRS)
-        ]
+        dirs = allowed_dirs if allowed_dirs is not None else SecurityConfig.ALLOWED_DIRS
+        self.allowed_dirs = [Path(d).resolve() for d in dirs]
         self.blocked_patterns = blocked_patterns or SecurityConfig.BLOCKED_PATTERNS
-        self.max_file_size = max_file_size or _MAX_FILE_SIZE
+        self.max_file_size = max_file_size or SecurityConfig.MAX_FILE_SIZE
         self.base_dir = Path(base_dir or ServerConfig.BASE_DIR).resolve()
 
     def _resolve(self, file_path: str) -> Path:
@@ -47,7 +46,7 @@ class PathGuard:
 
         检查项：
         1. 路径规范化（resolve .. 和符号链接；相对路径锚定到 BASE_DIR）
-        2. 是否在允许目录内（前缀匹配，覆盖动态子目录）
+        2. 是否在允许目录内（未配置白名单时跳过；配置后前缀匹配，覆盖动态子目录）
         3. 是否匹配黑名单模式
         4. 写操作时检查文件扩展名白名单
         5. 文件大小是否超过限制
@@ -100,7 +99,13 @@ class PathGuard:
         return str(resolved)
 
     def _is_allowed(self, resolved: Path) -> bool:
-        """检查路径是否在任一允许目录下（前缀匹配）。"""
+        """检查路径是否允许访问。
+
+        未配置白名单（allowed_dirs 为空）时不做目录限制，返回 True；
+        配置白名单后按前缀匹配，允许目录下的所有子目录/文件。
+        """
+        if not self.allowed_dirs:
+            return True
         for allowed in self.allowed_dirs:
             try:
                 if resolved.is_relative_to(allowed):

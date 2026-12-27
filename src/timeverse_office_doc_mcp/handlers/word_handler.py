@@ -401,6 +401,7 @@ def word_add_table(
     """添加表格。"""
     InputValidator.validate_positive_int(rows, "rows")
     InputValidator.validate_positive_int(cols, "cols")
+    InputValidator.validate_table_size(rows, cols)
     if data:
         InputValidator.validate_table_data(data)
     doc = _get_document(filename, session_id)

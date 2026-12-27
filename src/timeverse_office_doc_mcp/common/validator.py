@@ -45,6 +45,19 @@ class InputValidator:
         return data
 
     @staticmethod
+    def validate_table_size(
+        rows: int,
+        cols: int,
+        max_rows: int = SecurityConfig.MAX_TABLE_ROWS,
+        max_cols: int = SecurityConfig.MAX_TABLE_COLS,
+    ) -> None:
+        """表格行列数参数校验（防止 data 为空时绕过行列表限制）。"""
+        if rows > max_rows:
+            raise ToolError(f"表格行数超过限制 ({max_rows})")
+        if cols > max_cols:
+            raise ToolError(f"表格列数超过限制 ({max_cols})")
+
+    @staticmethod
     def validate_text_length(text: str, max_length: int = SecurityConfig.MAX_TEXT_LENGTH) -> str:
         """文本长度校验。"""
         if len(text) > max_length:

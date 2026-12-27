@@ -1,4 +1,4 @@
-"""PowerPoint 演示文稿处理器 - 14 个工具。
+"""PowerPoint 演示文稿处理器 - 15 个工具。
 
 对应方案 5.3 PowerPoint 工具集。
 使用 python-pptx 实现，支持 Session 内存编辑模式。
@@ -23,7 +23,7 @@ from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Inches, Pt
 
 from ..common.error_handler import ToolError
-from ..common.file_lock import file_lock_mgr
+from ..common.file_lock import _locked_write, file_lock_mgr
 from ..common.path_guard import path_guard
 from ..common.session import session_manager
 from ..common.template_mgr import template_manager
@@ -104,11 +104,17 @@ def _get_presentation(filename: str, session_id: str | None = None) -> Presentat
 
 
 def _save_presentation(prs: Presentation, filename: str, session_id: str | None = None) -> None:
-    """保存演示文稿：Session 模式仅标记修改，否则写入磁盘。"""
+    """保存演示文稿：Session 模式仅标记修改，否则写入磁盘。
+
+    若已由 @_locked_write 装饰器持有文件锁，则直接保存不再重复加锁。
+    """
     if session_id:
         session_manager.mark_modified(session_id)
+        return
+    validated = path_guard.validate_path(filename, "write")
+    if file_lock_mgr.is_held(validated):
+        prs.save(validated)
     else:
-        validated = path_guard.validate_path(filename, "write")
         file_lock_mgr.acquire(validated)
         try:
             prs.save(validated)
@@ -295,6 +301,7 @@ def ppt_get_overview(
     return result
 
 
+@_locked_write
 def ppt_add_slide(
     filename: str,
     layout: int = 6,
@@ -325,6 +332,7 @@ def ppt_add_slide(
     }
 
 
+@_locked_write
 def ppt_manage_slide(
     filename: str,
     action: str,
@@ -414,6 +422,7 @@ def ppt_manage_slide(
     }
 
 
+@_locked_write
 def ppt_fill_variables(
     filename: str,
     variables: dict[str, Any] | None = None,
@@ -448,6 +457,7 @@ def ppt_fill_variables(
 # ==================== 5.3.2 内容编辑（8 个） ====================
 
 
+@_locked_write
 def ppt_add_text(
     filename: str,
     slide_idx: int,
@@ -487,6 +497,7 @@ def ppt_add_text(
     }
 
 
+@_locked_write
 def ppt_add_image(
     filename: str,
     slide_idx: int,
@@ -522,6 +533,7 @@ def ppt_add_image(
     }
 
 
+@_locked_write
 def ppt_add_table(
     filename: str,
     slide_idx: int,
@@ -539,6 +551,7 @@ def ppt_add_table(
         raise ToolError(f"行数必须大于 0，得到: {rows}")
     if cols < 1:
         raise ToolError(f"列数必须大于 0，得到: {cols}")
+    InputValidator.validate_table_size(rows, cols)
     if data:
         InputValidator.validate_table_data(data)
     prs = _get_presentation(filename, session_id)
@@ -565,6 +578,7 @@ def ppt_add_table(
     }
 
 
+@_locked_write
 def ppt_add_chart(
     filename: str,
     slide_idx: int,
@@ -608,6 +622,7 @@ def ppt_add_chart(
     }
 
 
+@_locked_write
 def ppt_add_shape(
     filename: str,
     slide_idx: int,
@@ -647,6 +662,7 @@ def ppt_add_shape(
     }
 
 
+@_locked_write
 def ppt_set_background(
     filename: str,
     slide_idx: int,
@@ -666,6 +682,7 @@ def ppt_set_background(
     return {"filename": filename, "slide_idx": slide_idx, "background_color": color}
 
 
+@_locked_write
 def ppt_apply_theme(
     filename: str,
     theme_name: str,
@@ -683,6 +700,7 @@ def ppt_apply_theme(
     }
 
 
+@_locked_write
 def ppt_slide_notes(
     filename: str,
     slide_idx: int,

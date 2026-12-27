@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "timeverse-office-doc-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "面向 Word / Excel / PowerPoint / PDF 四大格式的全场景读写与分析 MCP Server"
 readme = "README.md"
 license = { text = "MIT" }
@@ -70,7 +70,6 @@ include = [
     "src/timeverse_office_doc_mcp",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md",
 ]
 
 [tool.ruff]

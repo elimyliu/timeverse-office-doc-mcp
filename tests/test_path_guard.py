@@ -80,3 +80,40 @@ class TestPathGuardValidateDirectory:
         """白名单外目录应被拒绝。"""
         with pytest.raises(ToolError, match="不在允许的目录范围内"):
             guard.validate_directory("/etc")
+
+
+class TestPathGuardBlacklistOnly:
+    """未配置白名单（默认黑名单模式）时的行为。"""
+
+    @pytest.fixture
+    def open_guard(self) -> PathGuard:
+        return PathGuard(allowed_dirs=[], blocked_patterns=[".ssh", ".env"])
+
+    def test_any_directory_allowed(self, open_guard: PathGuard, tmp_path: Path) -> None:
+        """未配置白名单时不限制目录，任意路径可读。"""
+        f = tmp_path / "anywhere" / "test.docx"
+        f.parent.mkdir(parents=True)
+        f.write_text("test")
+        assert open_guard.validate_path(str(f), "read") == str(f.resolve())
+
+    def test_blacklist_still_blocks(self, open_guard: PathGuard, tmp_path: Path) -> None:
+        """黑名单路径仍应被拦截。"""
+        secret = tmp_path / ".env"
+        secret.write_text("secret")
+        with pytest.raises(ToolError, match="安全策略阻止"):
+            open_guard.validate_path(str(secret), "read")
+
+    def test_write_extension_still_checked(self, open_guard: PathGuard, tmp_path: Path) -> None:
+        """写操作仍应校验扩展名白名单。"""
+        with pytest.raises(ToolError, match="不支持的文件格式"):
+            open_guard.validate_path(str(tmp_path / "test.txt"), "write")
+
+    def test_directory_validated_when_blocked(
+        self, open_guard: PathGuard, tmp_path: Path
+    ) -> None:
+        """未配置白名单时目录可用，但黑名单目录仍被拦截。"""
+        ok = tmp_path / "sub"
+        ok.mkdir()
+        assert open_guard.validate_directory(str(ok)) == str(ok.resolve())
+        with pytest.raises(ToolError, match="安全策略阻止"):
+            open_guard.validate_directory(str(tmp_path / ".ssh"))

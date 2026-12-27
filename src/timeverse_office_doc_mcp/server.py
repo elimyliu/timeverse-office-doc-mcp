@@ -1,7 +1,7 @@
 """MCP Server 主入口 - timeverse-office-doc-mcp。
 
 使用 mcp SDK 原生 Server 类，stdio 传输。
-注册 Word(19) + Excel(16) + PPT(14) + PDF(16) + Doc(8) 共 73 个工具。
+注册 Word(19) + Excel(16) + PPT(15) + PDF(16) + Doc(8) 共 74 个工具。
 """
 
 from __future__ import annotations
@@ -972,7 +972,7 @@ TOOL_DEFINITIONS: list[Tool] = [
     ),
     Tool(
         name="pdf_ocr_text",
-        description="OCR 文本识别（扫描件/图片型 PDF，需安装 tesseract）",
+        description="OCR 文本识别（扫描件/图片型 PDF，RapidOCR 引擎，纯 Python 无需系统依赖）",
         input_schema={
             "type": "object",
             "properties": {

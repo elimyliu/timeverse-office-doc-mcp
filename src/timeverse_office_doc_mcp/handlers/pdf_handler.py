@@ -17,7 +17,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 from ..common.error_handler import ToolError
-from ..common.file_lock import file_lock_mgr
+from ..common.file_lock import _locked_write, file_lock_mgr
 from ..common.path_guard import path_guard
 from ..common.validator import InputValidator
 
@@ -30,14 +30,21 @@ def _validate_pdf(filename: str) -> str:
 
 
 def _save_pdf(writer: PdfWriter, output: str) -> None:
-    """保存 PDF。"""
+    """保存 PDF。
+
+    若已由 @_locked_write 装饰器持有文件锁，则直接写入不再重复加锁。
+    """
     validated = path_guard.validate_path(output, "write")
-    file_lock_mgr.acquire(validated)
-    try:
+    if file_lock_mgr.is_held(validated):
         with open(validated, "wb") as f:
             writer.write(f)
-    finally:
-        file_lock_mgr.release(validated)
+    else:
+        file_lock_mgr.acquire(validated)
+        try:
+            with open(validated, "wb") as f:
+                writer.write(f)
+        finally:
+            file_lock_mgr.release(validated)
 
 
 # ==================== 5.4.1 文档管理（4 个） ====================
@@ -147,6 +154,7 @@ def pdf_split(filename: str, page_ranges: str, output_prefix: str) -> dict[str, 
     return {"output_files": output_files, "count": len(output_files)}
 
 
+@_locked_write
 def pdf_rotate_page(filename: str, page_idx: int, angle: int) -> dict[str, Any]:
     """旋转页面（angle: 90/180/270）。"""
     if angle not in (90, 180, 270):
@@ -307,6 +315,7 @@ def pdf_ocr_text(
 # ==================== 5.4.3 内容写入（4 个） ====================
 
 
+@_locked_write
 def pdf_add_text(
     filename: str,
     page_idx: int,
@@ -344,6 +353,7 @@ def pdf_add_text(
     return {"filename": out, "page_idx": page_idx, "text": text}
 
 
+@_locked_write
 def pdf_add_image(
     filename: str,
     page_idx: int,
@@ -381,6 +391,7 @@ def pdf_add_image(
     return {"filename": out, "page_idx": page_idx, "image_path": img_validated}
 
 
+@_locked_write
 def pdf_add_watermark(
     filename: str,
     watermark_text: str,
@@ -414,6 +425,7 @@ def pdf_add_watermark(
     return {"filename": out, "watermark": watermark_text, "pages_watermarked": len(reader.pages)}
 
 
+@_locked_write
 def pdf_add_annotation(
     filename: str,
     page_idx: int,
@@ -464,6 +476,7 @@ def pdf_add_annotation(
 # ==================== 5.4.4 安全（1 个） ====================
 
 
+@_locked_write
 def pdf_manage_security(
     filename: str,
     action: str,
@@ -559,6 +572,7 @@ def pdf_create_from_template(
     return {"output": validated_out, "template": template_name, "mode": "reportlab"}
 
 
+@_locked_write
 def pdf_fill_form(
     filename: str,
     fields: dict[str, str],
