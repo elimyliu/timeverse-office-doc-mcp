@@ -58,10 +58,8 @@ class PathGuard:
             raise ToolError(f"路径 '{file_path}'（解析为 '{resolved}'）不在允许的目录范围内")
 
         # 检查黑名单
-        resolved_str = str(resolved)
-        for pattern in self.blocked_patterns:
-            if pattern in resolved_str:
-                raise ToolError(f"路径 '{file_path}' 被安全策略阻止")
+        if self._is_blocked(resolved):
+            raise ToolError(f"路径 '{file_path}' 被安全策略阻止")
 
         # 写操作检查扩展名
         if operation == "write":
@@ -88,11 +86,29 @@ class PathGuard:
         if not self._is_allowed(resolved):
             raise ToolError(f"目录 '{dir_path}'（解析为 '{resolved}'）不在允许的目录范围内")
 
-        for pattern in self.blocked_patterns:
-            if pattern in str(resolved):
-                raise ToolError(f"目录 '{dir_path}' 被安全策略阻止")
+        if self._is_blocked(resolved):
+            raise ToolError(f"目录 '{dir_path}' 被安全策略阻止")
 
         return str(resolved)
+
+    def _is_blocked(self, resolved: Path) -> bool:
+        """检查路径是否命中黑名单。
+
+        - 以 "/" 开头的模式按 POSIX 绝对路径前缀匹配（如 /etc、/sys）
+        - 其余模式按路径段匹配（不区分大小写，含 .env.local 这类变体），
+          避免 "Library" 误伤 "MyLibrary" 这类目录
+        """
+        parts = [p.casefold() for p in resolved.parts]
+        posix = resolved.as_posix()
+        for pattern in self.blocked_patterns:
+            if pattern.startswith("/"):
+                if posix == pattern or posix.startswith(pattern + "/"):
+                    return True
+                continue
+            p = pattern.casefold()
+            if any(part == p or part.startswith(p + ".") for part in parts):
+                return True
+        return False
 
     def _is_allowed(self, resolved: Path) -> bool:
         """检查路径是否允许访问。

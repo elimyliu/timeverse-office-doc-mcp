@@ -115,3 +115,32 @@ class TestPathGuardBlacklistOnly:
         assert open_guard.validate_directory(str(ok)) == str(ok.resolve())
         with pytest.raises(ToolError, match="安全策略阻止"):
             open_guard.validate_directory(str(tmp_path / ".ssh"))
+
+
+class TestPathGuardBlacklistMatching:
+    """黑名单按路径段匹配，避免子串误伤。"""
+
+    def test_segment_match_blocks_subdir(self, tmp_path: Path) -> None:
+        """路径段等于黑名单模式时拦截。"""
+        guard = PathGuard(allowed_dirs=[str(tmp_path)], blocked_patterns=["AppData"])
+        f = tmp_path / "AppData" / "x.docx"
+        f.parent.mkdir()
+        f.write_text("x")
+        with pytest.raises(ToolError, match="安全策略阻止"):
+            guard.validate_path(str(f), "read")
+
+    def test_substring_not_false_positive(self, tmp_path: Path) -> None:
+        """仅包含模式子串的目录名不应被误拦（如 MyLibrary）。"""
+        guard = PathGuard(allowed_dirs=[str(tmp_path)], blocked_patterns=["Library"])
+        f = tmp_path / "MyLibrary" / "x.docx"
+        f.parent.mkdir()
+        f.write_text("x")
+        assert guard.validate_path(str(f), "read") == str(f.resolve())
+
+    def test_dotenv_variant_blocked(self, tmp_path: Path) -> None:
+        """点文件变体（如 .env.local）应被拦截。"""
+        guard = PathGuard(allowed_dirs=[str(tmp_path)], blocked_patterns=[".env"])
+        f = tmp_path / ".env.local"
+        f.write_text("x")
+        with pytest.raises(ToolError, match="安全策略阻止"):
+            guard.validate_path(str(f), "read")
