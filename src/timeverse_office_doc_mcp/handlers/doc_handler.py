@@ -425,15 +425,14 @@ def doc_save_session(session_id: str, output_path: str | None = None) -> dict[st
             doc.save(validated_out)
         finally:
             file_lock_mgr.release(validated_out)
-    elif session.format == "pdf":
-        # PDF 的 Session 保存逻辑（如果有 PdfWriter 则写入）
-        if hasattr(doc, "write"):
-            file_lock_mgr.acquire(validated_out)
-            try:
-                with open(validated_out, "wb") as f:
-                    doc.write(f)
-            finally:
-                file_lock_mgr.release(validated_out)
+    elif session.format == "pdf" and hasattr(doc, "write"):
+        # PDF 的 Session 保存逻辑（有 write 方法则写入）
+        file_lock_mgr.acquire(validated_out)
+        try:
+            with open(validated_out, "wb") as f:
+                doc.write(f)
+        finally:
+            file_lock_mgr.release(validated_out)
 
     session_manager.save_session(session_id, validated_out)
     return {"session_id": session_id, "saved_to": validated_out}
